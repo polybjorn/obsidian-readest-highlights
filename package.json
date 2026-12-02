@@ -35,7 +35,8 @@
     },
     "brace-expansion": "^5.0.8",
     "moment": "^2.31.0",
-    "glob@^13": "^14.0.4"
+    "glob@^13": "^14.0.4",
+    "tar": "^8.0.5"
   },
   "devDependencies": {
     "@types/mocha": "10.0.10",
