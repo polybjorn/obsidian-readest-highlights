@@ -4,7 +4,8 @@
 //   node_modules/.bin/tsx src/cli.ts --vault <vault> --settings <data.json> [--dry-run]
 //
 // Reads the plugin's own settings file so notes match what the plugin writes.
-// PDFs get no chapter titles here: the plugin borrows pdf.js from Obsidian.
+// The plugin borrows pdf.js from Obsidian; here it is the pdfjs-dist dev
+// dependency, so PDF chapter titles come out the same.
 import { existsSync } from "fs";
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import { dirname, join } from "path";
@@ -13,6 +14,7 @@ import { parseArgs } from "util";
 import { syncCover } from "./covers";
 import { DEFAULT_SETTINGS, resolveBooksDir, type ReadestSettings } from "./config";
 import { buildAnnotationFilter } from "./filters";
+import type { PdfJs } from "./pdf-nav";
 import { loadBooksWithAnnotations } from "./readest";
 import {
   bookFilename,
@@ -109,6 +111,9 @@ export async function syncVault(
 ): Promise<{ counts: Record<Action, number>; failed: number; books: number }> {
   const books = await loadBooksWithAnnotations(booksDir, {
     filter: buildAnnotationFilter(settings.annotationFilter),
+    // The legacy build is the one that runs under Node without a DOM.
+    loadPdf: async () =>
+      (await import("pdfjs-dist/legacy/build/pdf.mjs")) as unknown as PdfJs,
     onUnreadableHighlights: (n) =>
       console.warn(`${n} highlight(s) could not be read; Readest's format may have changed`),
     onNewerSchemaVersion: (v) =>

@@ -51,6 +51,7 @@
     "jiti": "2.7.0",
     "obsidian": "1.14.4",
     "obsidian-launcher": "3.5.0",
+    "pdfjs-dist": "^6.5.438",
     "tslib": "2.9.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
