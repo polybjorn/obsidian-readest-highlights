@@ -78,11 +78,14 @@ jobs:
       # Offline against the runner's /osv cache, so the package list never
       # reaches osv.dev. It reads the lockfile, so it sits ahead of npm ci.
       # A finding to live with goes in osv-scanner.toml as [[IgnoredVulns]].
+      # Not on main: advisories.yml scans it and files an issue, so an advisory
+      # published since the merge cannot hold back github-sync.
       - name: Self-test the OSV gate
+        if: github.ref != 'refs/heads/main'
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/osv-scan/selftest.sh"
       # A pull request fails only on findings its base commit lacks, so an
-      # advisory on a dependency it did not touch leaves it green. Other events
-      # have no base here and still scan as a full gate.
+      # advisory on a dependency it did not touch leaves it green. A tag has no
+      # base here and scans as a full gate.
       - name: Base commit for the OSV gate
         if: github.event_name == 'pull_request'
         env:
@@ -91,6 +94,7 @@ jobs:
           TARGET_PATH: ${{ runner.temp }}/osv-base
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
       - name: Known vulnerabilities in dependencies
+        if: github.ref != 'refs/heads/main'
         env:
           BASE_PATH: ${{ github.event_name == 'pull_request' && format('{0}/osv-base', runner.temp) || '' }}
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/osv-scan/scan.sh"

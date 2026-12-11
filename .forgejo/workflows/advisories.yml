@@ -1,0 +1,38 @@
+# The full advisory scan of main. It keeps one issue instead of failing, since
+# a new advisory arrives without a commit and a red main holds back the GitHub
+# copy. ci.yml scans pull requests and tags, and fails on those.
+name: Advisories
+
+on:
+  # A commit pushed straight to main meets no pull request scan.
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+# Two runs at once would each find no open issue and file their own.
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  advisories:
+    runs-on: docker
+    timeout-minutes: 10
+    steps:
+      - name: Fetch ci-actions
+        run: git clone -q --depth 1 --branch v1 "$GITHUB_SERVER_URL/bjorn/ci-actions.git" "${RUNNER_TEMP:-/tmp}/ci-actions"
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Self-test the OSV scan
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/osv-scan/selftest.sh"
+      - name: Known vulnerabilities in dependencies
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/osv-scan/scan.sh"
