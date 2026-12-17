@@ -70,7 +70,8 @@ body:
     id: settings
     attributes:
       label: Relevant settings
-      description: Source path style (local / synced), output folder, frontmatter fields, anything non-default.
+      description: Run "Copy debug info" from the command palette and paste the result here. It lists the settings you changed, with your home folder replaced by `~`.
+      render: text
   - type: textarea
     id: logs
     attributes:

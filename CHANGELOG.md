@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Sync names the books whose highlights aren't on this device yet. Readest Cloud downloads a book's highlights, and merges those made on other devices, only when the book is opened in Readest, so until then the plugin can't see them. A sync lists books not downloaded here, and a manual sync also lists books read on another device since they were last opened here, which may have newer highlights. (#63)
+- Copy debug info command: copies the plugin, Obsidian and OS versions, library counts, and the settings you changed from the defaults, with your home folder replaced by `~`, ready to paste into a bug report.
+
 ## [1.10.0] - 2026-11-22
 
 ### Added

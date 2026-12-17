@@ -89,6 +89,51 @@ export async function readBookConfig(
   }
 }
 
+// Readest Cloud adds a book to library.json and fetches its cover, but writes
+// its config.json, and later merges highlights made on other devices into it,
+// only when the book is opened in Readest. Until then the plugin reads no
+// highlights, or an older set, with nothing else to show for it.
+export interface LocalStatus {
+  // In the library, but Readest has not created its config.json here yet.
+  notDownloaded: string[];
+  // Read on another device since it was last opened here, so its highlights
+  // may be out of date.
+  readElsewhere: string[];
+}
+
+// The library row's progress comes from the cloud, while config.json's only
+// changes when the book is open here; a local save copies one into the other.
+// So a difference means another device moved the reading position. A row with
+// no progress says nothing (older Readest rows lack it), so it never flags.
+function readSinceOpenedHere(
+  rowProgress: [number, number] | null | undefined,
+  configProgress: [number, number] | undefined,
+): boolean {
+  if (!Array.isArray(rowProgress)) return false;
+  if (!Array.isArray(configProgress)) return true;
+  return (
+    rowProgress[0] !== configProgress[0] || rowProgress[1] !== configProgress[1]
+  );
+}
+
+// Names the first few books so the user knows which to open; a bare count
+// leaves them to work that out from the whole library.
+function titleList(titles: string[], shown = 3): string {
+  const quoted = titles.slice(0, shown).map((t) => `"${t}"`).join(", ");
+  const rest = titles.length - shown;
+  return rest > 0 ? `${quoted} and ${rest} more` : quoted;
+}
+
+export function notDownloadedMessage(titles: string[]): string {
+  const n = titles.length;
+  return `Readest: ${n} ${n === 1 ? "book isn't" : "books aren't"} downloaded on this device yet: ${titleList(titles)}. Open ${n === 1 ? "it" : "them"} in Readest to bring in ${n === 1 ? "its" : "their"} highlights.`;
+}
+
+export function readElsewhereMessage(titles: string[]): string {
+  const n = titles.length;
+  return `Readest: ${n} ${n === 1 ? "book was" : "books were"} read on another device since last opened here and may have newer highlights: ${titleList(titles)}. Open ${n === 1 ? "it" : "them"} in Readest to update.`;
+}
+
 export async function loadBooksWithAnnotations(
   booksDir: string,
   {
@@ -97,6 +142,7 @@ export async function loadBooksWithAnnotations(
     filter,
     onUnreadableHighlights,
     onNewerSchemaVersion,
+    onLocalStatus,
     loadPdf,
   }: {
     includeDeleted?: boolean;
@@ -104,6 +150,9 @@ export async function loadBooksWithAnnotations(
     filter?: (a: ReadestAnnotation) => boolean;
     onUnreadableHighlights?: (count: number) => void;
     onNewerSchemaVersion?: (versions: number[]) => void;
+    // Called once per load, also when both lists are empty, so a caller can
+    // tell "nothing missing" from "not checked".
+    onLocalStatus?: (status: LocalStatus) => void;
     // pdf.js loader for PDF chapter titles (Obsidian's loadPdfJs). Without
     // one, PDFs get no chapters, as before.
     loadPdf?: () => Promise<PdfJs>;
@@ -160,8 +209,16 @@ export async function loadBooksWithAnnotations(
   // reads as empty do we warn - that is the format-actually-moved case the
   // shape-based tripwire below cannot see (no annotations left to inspect).
   let newerVersionReadable = 0;
+  const notDownloaded: string[] = [];
+  const readElsewhere: string[] = [];
 
   for (const { book, config } of pairs) {
+    if (book.deletedAt == null) {
+      if (config === null) notDownloaded.push(book.title);
+      else if (readSinceOpenedHere(book.progress, config.progress)) {
+        readElsewhere.push(book.title);
+      }
+    }
     const schemaVersion = config?.schemaVersion;
     if (typeof schemaVersion === "number") {
       versionsSeen.add(schemaVersion);
@@ -213,6 +270,8 @@ export async function loadBooksWithAnnotations(
     annotations.sort((a, b) => (a.page ?? 0) - (b.page ?? 0));
     results.push({ book, annotations });
   }
+
+  onLocalStatus?.({ notDownloaded, readElsewhere });
 
   if (versionsSeen.size > 0) {
     console.debug(

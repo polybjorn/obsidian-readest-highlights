@@ -6,11 +6,19 @@ import {
   Plugin,
   TFile,
   TFolder,
+  apiVersion,
   loadPdfJs,
   normalizePath,
 } from "obsidian";
+import { homedir, release } from "os";
 import { syncCover } from "./covers";
-import { loadBooksWithAnnotations } from "./readest";
+import { buildDebugInfo, type LibraryCounts } from "./debug-info";
+import {
+  loadBooksWithAnnotations,
+  notDownloadedMessage,
+  readElsewhereMessage,
+  type LocalStatus,
+} from "./readest";
 import { buildAnnotationFilter } from "./filters";
 import {
   applyTemplate,
@@ -45,6 +53,7 @@ export default class ReadestHighlightsPlugin extends Plugin {
   // every interval tick; these remember what was already reported.
   private lastQuietRunError: string | null = null;
   private lastQuietFailedBooks = "";
+  private lastNotDownloaded = new Set<string>();
 
   async onload() {
     await this.loadSettings();
@@ -70,6 +79,12 @@ export default class ReadestHighlightsPlugin extends Plugin {
         if (!checking) void this.openAppendPicker(view.file);
         return true;
       },
+    });
+
+    this.addCommand({
+      id: "copy-debug-info",
+      name: "Copy debug info",
+      callback: () => this.copyDebugInfo(),
     });
 
     this.addRibbonIcon("book-open", "Sync all books to folder", () => {
@@ -165,7 +180,7 @@ export default class ReadestHighlightsPlugin extends Plugin {
     this.syncing = true;
     const notice = quiet ? null : new Notice("Readest: syncing...", 0);
     try {
-      const { booksDir, books } = await this.loadBooks();
+      const { booksDir, books, localStatus } = await this.loadBooks();
       await this.ensureOutputFolders();
       await this.layoutReady();
       const { index: hashIndex, duplicateHashes } = this.buildHashIndex();
@@ -217,6 +232,7 @@ export default class ReadestHighlightsPlugin extends Plugin {
             ` (${books.length} books)`,
         );
       }
+      this.reportLocalStatus(localStatus, quiet);
     } catch (e) {
       notice?.hide();
       console.error("Readest sync failed", e);
@@ -324,16 +340,75 @@ export default class ReadestHighlightsPlugin extends Plugin {
     }
   }
 
+  // A quiet run repeats the not-downloaded notice only when a book joins the
+  // list, so an auto-sync interval doesn't nag about the same books. "Read
+  // elsewhere" can't tell new highlights from mere reading, so it waits for a
+  // manual sync, when the user is looking.
+  private reportLocalStatus(status: LocalStatus, quiet: boolean) {
+    const { notDownloaded, readElsewhere } = status;
+    const hasNew = notDownloaded.some((t) => !this.lastNotDownloaded.has(t));
+    this.lastNotDownloaded = new Set(notDownloaded);
+    if (notDownloaded.length > 0 && (!quiet || hasNew)) {
+      new Notice(notDownloadedMessage(notDownloaded), 15000);
+    }
+    if (readElsewhere.length > 0 && !quiet) {
+      new Notice(readElsewhereMessage(readElsewhere), 15000);
+    }
+  }
+
+  async copyDebugInfo() {
+    let library: LibraryCounts | string;
+    try {
+      const dir = await resolveBooksDir(this.settings);
+      let status: LocalStatus = { notDownloaded: [], readElsewhere: [] };
+      const books = await loadBooksWithAnnotations(dir, {
+        onlyWithAnnotations: false,
+        onLocalStatus: (s) => {
+          status = s;
+        },
+      });
+      library = {
+        books: books.length,
+        withHighlights: books.filter((b) => b.annotations.length > 0).length,
+        notDownloaded: status.notDownloaded.length,
+        readElsewhere: status.readElsewhere.length,
+      };
+    } catch (e) {
+      library = errorMessage(e);
+    }
+    const text = buildDebugInfo({
+      pluginVersion: this.manifest.version,
+      obsidianVersion: apiVersion,
+      platform: `${process.platform} ${release()}`,
+      home: homedir(),
+      settings: this.settings,
+      defaults: DEFAULT_SETTINGS,
+      library,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      new Notice("Readest: debug info copied. Paste it into your issue.");
+    } catch (e) {
+      console.error("Readest: could not copy debug info", e);
+      new Notice(`Readest: could not copy debug info: ${errorMessage(e)}`);
+    }
+  }
+
   private async loadBooks(): Promise<{
     booksDir: string;
     books: ParsedBook[];
+    localStatus: LocalStatus;
   }> {
+    let localStatus: LocalStatus = { notDownloaded: [], readElsewhere: [] };
     const filter = buildAnnotationFilter(this.settings.annotationFilter);
     const dir = await resolveBooksDir(this.settings);
     await this.rememberBooksDir(dir);
     const books = await loadBooksWithAnnotations(dir, {
       filter,
       loadPdf: loadPdfJs,
+      onLocalStatus: (status) => {
+        localStatus = status;
+      },
       onUnreadableHighlights: (count) => {
         new Notice(
           `Readest: ${count} highlight(s) could not be read. Readest's note format may have changed - update the Readest Highlights plugin if highlights are missing.`,
@@ -347,7 +422,7 @@ export default class ReadestHighlightsPlugin extends Plugin {
         );
       },
     });
-    return { booksDir: dir, books };
+    return { booksDir: dir, books, localStatus };
   }
 
   private async rememberBooksDir(dir: string) {

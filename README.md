@@ -18,10 +18,11 @@
 | Sync all books to folder | Creates or updates a note per book in the configured folder. |
 | Sync one book to folder... | Pick a single book from a fuzzy picker. |
 | Append one book to current note... | Pick a book, appends its highlights to the active note. |
+| Copy debug info | Copies versions, library counts and the settings you changed, for a bug report. |
 
 ## Requirements
 
-Desktop Obsidian 1.13 or later, with access to a Readest Books folder. Readest's built-in sync is the easiest way to collect annotations from other devices into one folder, but any setup that exposes the folder to Obsidian works.
+Desktop Obsidian 1.13 or later, with access to a Readest Books folder. Readest's built-in sync is the easiest way to collect annotations from other devices into one folder, but any setup that exposes the folder to Obsidian works. With Readest Cloud, a book's highlights from other devices reach this one only when the book is opened in Readest here; a sync names the books that still need opening.
 
 Readest's sync downloads a book's highlights only when that book is opened, so highlights made on another device reach the plugin after the book has been opened once in Readest on the computer Obsidian runs on. Each book needs this once per batch of new highlights: open it, let Readest finish syncing, and close it again.
 

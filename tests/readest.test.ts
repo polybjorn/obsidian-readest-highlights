@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadBooksWithAnnotations } from "../src/readest";
+import {
+  loadBooksWithAnnotations,
+  notDownloadedMessage,
+  readElsewhereMessage,
+} from "../src/readest";
 import { optionsFromSettings, renderHighlightsBody } from "../src/renderer";
 import { DEFAULT_SETTINGS } from "../src/settings";
 
@@ -600,5 +604,76 @@ void test("an annotation with no bookHash takes the book's hash and gets a Reade
   assert.match(
     render("app", "page"),
     /\[page 3\]\(readest:\/\/book\/h1\/annotation\/missing\?cfi=cfi%2F1\)/,
+  );
+});
+
+// --- local status (Readest Cloud downloads configs only on book open) ---
+
+async function localStatusOf(dir: string) {
+  let status: unknown;
+  await loadBooksWithAnnotations(dir, {
+    onLocalStatus: (s) => {
+      status = s;
+    },
+  });
+  return status;
+}
+
+void test("a library book with no config.json is reported as not downloaded", async (t) => {
+  const dir = await makeBooksDir(
+    t,
+    { here: { bookHash: "here", booknotes: [] } },
+    [libraryEntry("here"), libraryEntry("cloud", { progress: [10, 200] })],
+  );
+  assert.deepEqual(await localStatusOf(dir), {
+    notDownloaded: ["Book cloud"],
+    readElsewhere: [],
+  });
+});
+
+void test("row progress ahead of config progress is reported as read elsewhere", async (t) => {
+  const dir = await makeBooksDir(
+    t,
+    {
+      moved: { bookHash: "moved", progress: [5, 100] },
+      same: { bookHash: "same", progress: [5, 100] },
+      never: { bookHash: "never" },
+      legacy: { bookHash: "legacy", progress: [5, 100] },
+    },
+    [
+      libraryEntry("moved", { progress: [40, 120] }),
+      libraryEntry("same", { progress: [5, 100] }),
+      // Imported here, read only on another device.
+      libraryEntry("never", { progress: [3, 90] }),
+      // Older rows carry no progress; that alone says nothing.
+      libraryEntry("legacy", { progress: null }),
+    ],
+  );
+  assert.deepEqual(await localStatusOf(dir), {
+    notDownloaded: [],
+    readElsewhere: ["Book moved", "Book never"],
+  });
+});
+
+void test("soft-deleted books are never reported", async (t) => {
+  const dir = await makeBooksDir(t, {}, [libraryEntry("gone", { deletedAt: 1 })]);
+  let status: unknown;
+  await loadBooksWithAnnotations(dir, {
+    includeDeleted: true,
+    onLocalStatus: (s) => {
+      status = s;
+    },
+  });
+  assert.deepEqual(status, { notDownloaded: [], readElsewhere: [] });
+});
+
+void test("local status messages name up to three books", () => {
+  assert.equal(
+    notDownloadedMessage(["A"]),
+    `Readest: 1 book isn't downloaded on this device yet: "A". Open it in Readest to bring in its highlights.`,
+  );
+  assert.equal(
+    readElsewhereMessage(["A", "B", "C", "D", "E"]),
+    `Readest: 5 books were read on another device since last opened here and may have newer highlights: "A", "B", "C" and 2 more. Open them in Readest to update.`,
   );
 });

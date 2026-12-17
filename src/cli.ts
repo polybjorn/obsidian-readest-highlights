@@ -116,6 +116,10 @@ export async function syncVault(
       (await import("pdfjs-dist/legacy/build/pdf.mjs")) as unknown as PdfJs,
     onUnreadableHighlights: (n) =>
       console.warn(`${n} highlight(s) could not be read; Readest's format may have changed`),
+    onLocalStatus: ({ notDownloaded, readElsewhere }) => {
+      for (const t of notDownloaded) console.warn(`not downloaded in Readest yet: "${t}"`);
+      for (const t of readElsewhere) console.warn(`read on another device, may be out of date: "${t}"`);
+    },
     onNewerSchemaVersion: (v) =>
       console.warn(`config version ${v.join(", ")} is newer than this code supports`),
   });
