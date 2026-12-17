@@ -54,9 +54,13 @@ jobs:
                   dir="$RUNNER_TEMP/review-lint"
                   mkdir -p "$dir"
                   cp -R src manifest.json tsconfig.json eslint.config.mts "$dir/"
+                  # src/cli.ts imports pdf.js; without its types the import
+                  # reads as any and the review rules flag a needed cast.
+                  pdfjs=$(node -p 'const p = require("./package.json"); (p.dependencies ?? {})["pdfjs-dist"] ?? p.devDependencies["pdfjs-dist"]')
                   cd "$dir"
                   echo '{"name":"review-lint","private":true,"type":"module","version":"1.0.0"}' > package.json
                   npm install --no-audit --no-fund -D \
                       eslint@9 typescript-eslint@8 eslint-plugin-obsidianmd@latest \
-                      typescript@5 obsidian@"$OBSIDIAN_VERSION" @types/node globals jiti
+                      typescript@5 obsidian@"$OBSIDIAN_VERSION" pdfjs-dist@"$pdfjs" \
+                      @types/node globals jiti
                   npx eslint src/
