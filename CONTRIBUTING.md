@@ -57,6 +57,15 @@ With the symlink, `npm run preview` in a git worktree builds and copies the resu
 - Keep the plugin working on the Obsidian version in `minAppVersion`. Feature-detect a newer API instead of raising it.
 - Run `npm run test:e2e` and test in a real vault before opening the PR. CI runs the end-to-end tests too, but only against the fixture library in `tests/e2e/fixtures`.
 
+## What must keep working
+
+The contract is the notes a sync already wrote and the settings that wrote them, and breaking it is a major version. A change that touches one of these says in its pull request how it kept it:
+
+- **A re-sync finds the note it wrote.** The `readest-hash` frontmatter matches a book to its note, so a change there, or to the output folder or filename template handling, writes duplicates.
+- **What the user added stays.** With Preserve manual edits on, the frontmatter and everything outside the sync section survive a sync, and a comment under a highlight moves rather than being dropped.
+- **Links into a note keep working.** A block ID stays the same across re-syncs, and a cover keeps its path.
+- **Settings from the last release.** Each one loads with the same meaning. A setting is renamed or removed only in a major version.
+
 ## Beta releases
 
 A tag like `1.10.0-beta.1` publishes a GitHub pre-release that only [BRAT](https://github.com/TfTHacker/obsidian42-brat) users see. Obsidian's updater reads `manifest.json` on `main` and fetches the release it names, so a beta reaches nobody else as long as `main` stays at the last stable version.
