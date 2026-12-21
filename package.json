@@ -56,7 +56,7 @@
     "tslib": "2.9.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "wdio-obsidian-reporter": "3.5.0",
     "wdio-obsidian-service": "3.5.0",
     "webdriverio": "10.2.0"
