@@ -55,7 +55,7 @@ const versions = await parseObsidianVersions(
 export const config: WebdriverIO.Config = {
   runner: "local",
   framework: "mocha",
-  specs: ["./tests/e2e/**/*.e2e.ts"],
+  specs: [env.READEST_LIBRARY ? "./tests/e2e/library-check.ts" : "./tests/e2e/**/*.e2e.ts"],
   maxInstances: Number(env.WDIO_MAX_INSTANCES || 2),
   capabilities: versions.map(([appVersion, installerVersion]) => ({
     browserName: "obsidian",

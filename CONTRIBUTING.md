@@ -39,6 +39,7 @@ With the symlink, `npm run preview` in a git worktree builds and copies the resu
 | `npm test` | Run the tests |
 | `npm run test:e2e` | Run the plugin in a sandboxed Obsidian, on the oldest release `minAppVersion` allows and on the latest. Needs Docker: it runs in a Linux container against a virtual display, so no window opens. The first run downloads both versions. `OBSIDIAN_VERSIONS="1.15.0/1.15.0"` picks others |
 | `npm run test:e2e:display` | The same on this machine's own display, where the Obsidian windows show |
+| `npm run test:library -- <Books folder> [data.json]` | Sync a real Readest library, mounted read-only, in the same container, with the settings in `data.json` if given. Leaves the notes, the notices and screenshots in a temp folder to look over |
 | `npm run gallery` | Regenerate `docs/gallery` (or a folder given after `--`); `npm test` fails while it is out of date |
 | `npm run demo-vault -- <folder>` | Write a demo vault of public-domain books for the screenshots in `docs/`; run `npm run build` first. `--readest <folder>` also writes the books as a Readest Books folder to sync from |
 | `npm run record-sync` | Record `docs/sync.gif`, the README's sync GIF, from the demo vault in a separate Obsidian instance. Needs [ffmpeg](https://ffmpeg.org) and Obsidian in `/Applications` |

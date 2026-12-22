@@ -13,6 +13,7 @@
     "test": "tsx --tsconfig tsconfig.test.json --test tests/*.test.ts",
     "test:e2e": "bash tests/e2e/docker.sh",
     "test:e2e:display": "wdio run ./wdio.conf.mts",
+    "test:library": "bash tests/e2e/library-check.sh",
     "gallery": "tsx --tsconfig tsconfig.test.json tests/gallery.ts",
     "demo-vault": "tsx --tsconfig tsconfig.test.json tests/demo-vault.ts",
     "record-sync": "npm run build && node scripts/record-sync.mjs"

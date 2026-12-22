@@ -5,6 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# Set by library-check.sh.
+library=()
+if [ -n "${READEST_LIBRARY:-}" ]; then
+  library=(-v "$READEST_LIBRARY:/library:ro" -v "$READEST_CHECK_OUT:/out" -e READEST_LIBRARY=/library)
+fi
+
 docker build -q -t readest-e2e tests/e2e >/dev/null
 
 # node_modules and the Obsidian downloads get volumes of their own: the host's
@@ -20,6 +26,7 @@ exec docker run --rm --init \
   -v readest-e2e-obsidian-cache:/work/.obsidian-cache \
   -v readest-e2e-stage:/work/.e2e \
   -e OBSIDIAN_VERSIONS -e WDIO_MAX_INSTANCES \
+  ${library[@]+"${library[@]}"} \
   readest-e2e bash -c '
     set -euo pipefail
     lock=$(sha256sum package-lock.json)
