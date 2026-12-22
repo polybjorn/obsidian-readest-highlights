@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-wp8c-jm64-5g84"
+ignoreUntil = 2027-02-01
+reason = "parse5 7.3.0 is dev-only, reached through webdriverio and cheerio 1.2.0 (parse5 ^7) for the e2e tests. It never ships in main.js and no untrusted input reaches it. No cheerio release accepts parse5 8 yet."
