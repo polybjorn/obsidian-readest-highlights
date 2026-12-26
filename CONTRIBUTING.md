@@ -54,7 +54,7 @@ With the symlink, `npm run preview` in a git worktree builds and copies the resu
 - Fill in the test plan in the PR template. A screenshot helps for UI changes.
 - Add tests for new or changed behavior. Tests live in `tests/`, named after the `src/` module they cover. What only a running Obsidian shows (commands, the settings tab, CSS) goes in `tests/e2e/`.
 - Update `docs/settings.md` when a setting or the output changes, and `README.md` when a command or requirement does.
-- Add a line under `## [Unreleased]` in `CHANGELOG.md` for anything users will notice. It becomes the release notes, so write it for them. CI requires one for a `feat` or `fix` PR that changes `src/` or `styles.css`. The `no-changelog` label skips that check, for a fix to something no release has shipped yet.
+- Add a file to [`changelog.d/`](changelog.d/README.md) for anything users will notice, and leave `CHANGELOG.md` alone: separate files keep open PRs from conflicting. It becomes the release notes, so write it for them. CI requires one for a `feat` or `fix` PR that changes `src/` or `styles.css`. The `no-changelog` label skips that check, for a fix to something no release has shipped yet.
 - Keep the plugin working on the Obsidian version in `minAppVersion`. Feature-detect a newer API instead of raising it.
 - Run `npm run test:e2e` and test in a real vault before opening the PR. CI runs the end-to-end tests too, but only against the fixture library in `tests/e2e/fixtures`.
 
@@ -72,8 +72,8 @@ The contract is the notes a sync already wrote and the settings that wrote them,
 A tag like `1.10.0-beta.1` publishes a GitHub pre-release that only [BRAT](https://github.com/TfTHacker/obsidian42-brat) users see. Obsidian's updater reads `manifest.json` on `main` and fetches the release it names, so a beta reaches nobody else as long as `main` stays at the last stable version.
 
 1. Tag the commit to test, on `main` or on a branch not merged yet, without bumping the version: `git tag 1.10.0-beta.1 && git push origin 1.10.0-beta.1`. Don't run `npm version`, which writes `manifest.json` and `versions.json`.
-2. The release workflow sets the version in the uploaded `manifest.json` to the tag, marks the release as a pre-release, and takes the notes from `## [Unreleased]` at that commit. A beta gets no section of its own, and the tag fails if `## [Unreleased]` is empty.
+2. The release workflow sets the version in the uploaded `manifest.json` to the tag, marks the release as a pre-release, and takes the notes from the entries in `changelog.d/` at that commit. A beta gets no section of its own, and the tag fails if there are no entries.
 
-For the stable release, rename `## [Unreleased]` to `## [1.10.0]` and release as usual.
+For the stable release, `node scripts/changelog.ts release 1.10.0` moves the entries into a dated `CHANGELOG.md` section. Then release as usual.
 
 Once the stable release is out, the release workflow deletes the GitHub releases of every beta at or below it, since BRAT moves testers to the stable version on its own. Their tags stay.

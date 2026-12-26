@@ -227,7 +227,6 @@ Requires Obsidian 1.13.0 or later. Users on older Obsidian versions stay on plug
 
 - Initial release.
 
-[Unreleased]: https://github.com/polybjorn/obsidian-readest-highlights/compare/1.9.0...HEAD
 [1.9.0]: https://github.com/polybjorn/obsidian-readest-highlights/compare/1.8.0...1.9.0
 [1.8.0]: https://github.com/polybjorn/obsidian-readest-highlights/compare/1.7.0...1.8.0
 [1.7.0]: https://github.com/polybjorn/obsidian-readest-highlights/compare/1.6.0...1.7.0
