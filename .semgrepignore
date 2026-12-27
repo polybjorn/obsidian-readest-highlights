@@ -1,0 +1,2 @@
+# Present so semgrep drops its built-in ignore list, which skips tests/. List a
+# path here only to skip it on purpose; semgrep-scan counts what is left out.
