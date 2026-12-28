@@ -49,7 +49,7 @@
     "@wdio/mocha-framework": "10.2.0",
     "esbuild": "0.28.2",
     "eslint-plugin-obsidianmd": "0.6.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "jiti": "2.7.0",
     "obsidian": "1.16.0",
     "obsidian-launcher": "3.5.0",
@@ -57,7 +57,7 @@
     "tslib": "2.9.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "8.76.0",
+    "typescript-eslint": "8.77.0",
     "wdio-obsidian-reporter": "3.5.0",
     "wdio-obsidian-service": "3.5.0",
     "webdriverio": "10.2.0"
