@@ -27,7 +27,7 @@ defaults:
 
 jobs:
   attribution:
-    runs-on: docker
+    runs-on: short
     timeout-minutes: 5
     steps:
       - name: Fetch ci-actions
@@ -47,7 +47,7 @@ jobs:
         run: GITHUB_ACTION_PATH="${RUNNER_TEMP:-/tmp}/ci-actions/attribution" bash "${RUNNER_TEMP:-/tmp}/ci-actions/attribution/run.sh"
 
   prose:
-    runs-on: docker
+    runs-on: short
     timeout-minutes: 5
     steps:
       - name: Fetch ci-actions
@@ -186,7 +186,7 @@ jobs:
   # rewrite of main.
   commit-gate:
     if: github.event_name == 'pull_request'
-    runs-on: docker
+    runs-on: short
     timeout-minutes: 5
     steps:
       - name: Fetch ci-actions

@@ -21,7 +21,7 @@ defaults:
 
 jobs:
   advisories:
-    runs-on: docker
+    runs-on: short
     timeout-minutes: 10
     steps:
       - name: Fetch ci-actions
