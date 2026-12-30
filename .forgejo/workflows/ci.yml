@@ -143,12 +143,28 @@ jobs:
       - name: Checkout
         env:
           TOKEN: ${{ github.token }}
+          # Two, so job-scope can compare with the pull request's head.
+          DEPTH: "2"
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/checkout/checkout.sh"
+      - name: Skip on main what the pull request already passed
+        id: scope
+        env:
+          TOKEN: ${{ github.token }}
+          JOB: CI / e2e
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/job-scope/scope.sh"
       - name: Virtual display and the libraries Obsidian links against
+        if: steps.scope.outputs.run != 'false'
         run: apt-get update -qq && xargs -a tests/e2e/apt-packages.txt apt-get install -y -qq --no-install-recommends
       - run: npm ci
+        if: steps.scope.outputs.run != 'false'
         timeout-minutes: 5
       - run: xvfb-run -a npm run test:e2e:display
+        if: steps.scope.outputs.run != 'false'
 
   changelog:
     if: github.event_name == 'pull_request'
