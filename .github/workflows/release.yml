@@ -94,13 +94,13 @@ jobs:
                 TAG: ${{ github.ref_name }}
               run: |
                 # BRAT moves testers to the stable version on its own, so every beta at or
-                # below it only crowds the releases page. The tags stay.
+                # below it only crowds the releases page. Their tags go too.
                 gh release list --limit 200 --json tagName,isPrerelease \
                   --jq '.[] | select(.isPrerelease) | .tagName' |
                 while read -r beta; do
                   case "$beta" in *-beta.*) ;; *) continue ;; esac
                   if [ "$(printf '%s\n' "${beta%%-*}" "$TAG" | sort -V | tail -1)" = "$TAG" ]; then
                     echo "delete $beta"
-                    gh release delete "$beta" --yes
+                    gh release delete "$beta" --cleanup-tag --yes
                   fi
                 done

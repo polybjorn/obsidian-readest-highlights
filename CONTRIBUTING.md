@@ -76,4 +76,4 @@ A tag like `1.10.0-beta.1` publishes a GitHub pre-release that only [BRAT](https
 
 For the stable release, `node scripts/changelog.ts release 1.10.0` moves the entries into a dated `CHANGELOG.md` section. Then release as usual.
 
-Once the stable release is out, the release workflow deletes the GitHub releases of every beta at or below it, since BRAT moves testers to the stable version on its own. Their tags stay.
+Once the stable release is out, the release workflow deletes the GitHub releases of every beta at or below it, since BRAT moves testers to the stable version on its own. Their tags go too, on the forge and on GitHub.

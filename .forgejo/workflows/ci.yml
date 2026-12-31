@@ -226,3 +226,22 @@ jobs:
           REF: ${{ github.ref }}
           TAGS: '[0-9]*'
         run: bash "${RUNNER_TEMP:-/tmp}/ci-actions/github-sync/github-sync.sh"
+      # GitHub's release workflow deletes the same tags there, and the sync never
+      # deletes one.
+      - name: Delete superseded beta tags on the forge
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+        env:
+          TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: token $TOKEN"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          refs=$(git ls-remote --tags --refs "$url" '*-beta.*')
+          while read -r _ ref; do
+            [ -n "$ref" ] || continue
+            beta=${ref#refs/tags/}
+            if [ "$(printf '%s\n' "${beta%%-*}" "$TAG" | sort -V | tail -1)" = "$TAG" ]; then
+              echo "delete $beta"
+              git push "$url" --delete "$ref"
+            fi
+          done <<< "$refs"
